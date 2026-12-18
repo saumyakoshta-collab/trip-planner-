@@ -1,5 +1,16 @@
 
-# React + TypeScript + Vite
+# India Trip Planner
+
+Plan a beach break in Goa, a Himalayan escape in Manali, a heritage trip to Jaipur, or a backwater journey in Kerala.
+
+## Run locally
+
+```sh
+npm install
+npm run dev
+```
+
+## Built with React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
