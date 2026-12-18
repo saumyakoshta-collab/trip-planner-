@@ -1,0 +1,10 @@
+{
+  "name": "trip-planner-workspace",
+  "private": true,
+  "workspaces": [
+    "trip-planner--main"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=trip-planner"
+  }
+}
