@@ -323,6 +323,55 @@ input:focus-visible {
   padding: 30px clamp(20px, 4vw, 58px) 48px;
 }
 
+.dashboard[data-view="overview"] .day-section,
+.dashboard[data-view="overview"] .destinations-section,
+.dashboard[data-view="itinerary"] .trip-summary,
+.dashboard[data-view="itinerary"] .destinations-section,
+.dashboard[data-view="explore"] .trip-summary,
+.dashboard[data-view="explore"] .day-section,
+.dashboard[data-view="explore"] .side-panel,
+.dashboard[data-view="bookings"] .itinerary-column,
+.dashboard[data-view="bookings"] .weather-card,
+.dashboard[data-view="bookings"] .ideas-card,
+.dashboard[data-view="bookings"] .travel-note {
+  display: none;
+}
+
+.dashboard[data-view="explore"] {
+  grid-template-columns: 1fr;
+  max-width: 1160px;
+}
+
+.dashboard[data-view="explore"] .destinations-section {
+  margin-top: 0;
+}
+
+.dashboard[data-view="explore"] .destination-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard[data-view="explore"] .destination-choice {
+  height: clamp(220px, 27vw, 310px);
+}
+
+.dashboard[data-view="bookings"] {
+  grid-template-columns: 1fr;
+  max-width: 760px;
+}
+
+.dashboard[data-view="bookings"] .side-panel {
+  width: 100%;
+}
+
+.dashboard[data-view="bookings"] .booking-card {
+  min-height: 330px;
+  padding: 24px;
+}
+
+.dashboard[data-view="bookings"] .reservation {
+  min-height: 72px;
+}
+
 .itinerary-column {
   min-width: 0;
 }

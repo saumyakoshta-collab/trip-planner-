@@ -309,6 +309,7 @@ function App() {
   const [selectedDestination, setSelectedDestination] = useState(indiaDestinations[0])
   const [days, setDays] = useState(indiaDestinations[0].days)
   const [activeDay, setActiveDay] = useState(0)
+  const [activeView, setActiveView] = useState<'overview' | 'itinerary' | 'explore' | 'bookings'>('itinerary')
   const [saved, setSaved] = useState(false)
   const [nightTheme, setNightTheme] = useState(false)
   const [budget, setBudget] = useState(indiaDestinations[0].budget)
@@ -347,8 +348,11 @@ function App() {
     window.setTimeout(() => setToast(''), 2800)
   }
 
-  function goToSection(sectionId: string, navId: string) {
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  function goToSection(navId: 'overview' | 'itinerary' | 'explore' | 'bookings') {
+    if (navId === 'overview' || navId === 'itinerary' || navId === 'explore' || navId === 'bookings') {
+      setActiveView(navId)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
     setShowNotifications(false)
     setShowProfile(false)
     setActiveNav(navId)
@@ -374,7 +378,9 @@ function App() {
     setQuery('')
     setDialog(null)
     setMessages([`What should we explore first in ${destination.city}?`])
-    goToSection('itinerary', 'itinerary')
+    setActiveView('itinerary')
+    setActiveNav('itinerary')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     showMessage(`${destination.city} trip opened.`)
   }
 
@@ -452,7 +458,7 @@ function App() {
       ),
     )
     setDialog(null)
-    goToSection('itinerary', 'itinerary')
+    goToSection('itinerary')
     showMessage(`${selectedDestination.ideaTitle} added to your itinerary.`)
   }
 
@@ -496,7 +502,7 @@ function App() {
   return (
     <div className={nightTheme ? 'app-shell theme-night' : 'app-shell'}>
       <aside className="nav-rail" aria-label="Primary navigation">
-        <button className="brand-mark" type="button" aria-label="Go to trip overview" onClick={() => goToSection('overview', 'overview')}>
+        <button className="brand-mark" type="button" aria-label="Go to trip overview" onClick={() => goToSection('overview')}>
           <Compass size={22} strokeWidth={1.8} />
         </button>
         <nav>
@@ -505,7 +511,7 @@ function App() {
             type="button"
             aria-label="Trip overview"
             title="Overview"
-            onClick={() => goToSection('overview', 'overview')}
+            onClick={() => goToSection('overview')}
           >
             <Home size={19} />
           </button>
@@ -514,7 +520,7 @@ function App() {
             type="button"
             aria-label="Itinerary"
             title="Itinerary"
-            onClick={() => goToSection('itinerary', 'itinerary')}
+            onClick={() => goToSection('itinerary')}
           >
             <MapPin size={19} />
           </button>
@@ -523,7 +529,7 @@ function App() {
             type="button"
             aria-label="Explore India"
             title="Explore India"
-            onClick={() => goToSection('explore', 'explore')}
+            onClick={() => goToSection('explore')}
           >
             <Mountain size={19} />
           </button>
@@ -532,7 +538,7 @@ function App() {
             type="button"
             aria-label="Reservations"
             title="Reservations"
-            onClick={() => goToSection('bookings', 'bookings')}
+            onClick={() => goToSection('bookings')}
           >
             <Ticket size={19} />
           </button>
@@ -579,7 +585,7 @@ function App() {
               className="back-button"
               type="button"
               aria-label="Back to overview"
-              onClick={() => goToSection('overview', 'overview')}
+              onClick={() => goToSection('overview')}
             >
               <ChevronLeft size={17} />
             </button>
@@ -610,7 +616,7 @@ function App() {
                   <p className="popover-label">YOUR NEXT RESERVATION</p>
                   <strong>{reservations[0]?.name ?? 'Your next stop'}</strong>
                   <span>{reservations[0]?.time ?? 'No time set yet'}</span>
-                  <button type="button" onClick={() => goToSection('bookings', 'bookings')}>
+                  <button type="button" onClick={() => goToSection('bookings')}>
                     View reservations <ArrowUpRight size={14} />
                   </button>
                 </div>
@@ -642,7 +648,7 @@ function App() {
           </div>
         </header>
 
-        <div className="dashboard">
+        <div className="dashboard" data-view={activeView}>
           <section className="itinerary-column" aria-label="Trip itinerary">
             <section className="trip-summary" id="overview" aria-label="Trip overview">
               <div className="destination-cover">
@@ -944,7 +950,7 @@ function App() {
                 onClick={() => {
                   setActiveDay(activity.dayIndex)
                   setDialog(null)
-                  goToSection('itinerary', 'itinerary')
+                  goToSection('itinerary')
                 }}
               >
                 <img src={activity.image} alt="" />
