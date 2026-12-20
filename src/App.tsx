@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
 import {
   ArrowUpRight,
   Bell,
@@ -12,6 +13,7 @@ import {
   Compass,
   Heart,
   Home,
+  LogOut,
   MapPin,
   MessageCircle,
   Mountain,
@@ -29,6 +31,9 @@ import {
   WalletCards,
   X,
 } from 'lucide-react'
+import { supabase } from './lib/supabase'
+import AuthPage from './components/authpage'
+import RouteMap, { type MapPlace } from './components/RouteMap'
 import './App.css'
 
 type Activity = {
@@ -261,6 +266,13 @@ const indiaDestinations: Destination[] = [
   },
 ]
 
+const defaultCoords: Record<string, { lat: number; lng: number }> = {
+  goa: { lat: 15.4909, lng: 73.8278 },
+  manali: { lat: 32.2432, lng: 77.1892 },
+  jaipur: { lat: 26.9124, lng: 75.7873 },
+  kerala: { lat: 9.9312, lng: 76.2673 },
+}
+
 function formatRupees(amount: number) {
   return `₹${amount.toLocaleString('en-IN')}`
 }
@@ -306,6 +318,7 @@ function Modal({ title, onClose, children }: ModalProps) {
 }
 
 function App() {
+  const [session, setSession] = useState<Session | null>(null)
   const [selectedDestination, setSelectedDestination] = useState(indiaDestinations[0])
   const [days, setDays] = useState(indiaDestinations[0].days)
   const [activeDay, setActiveDay] = useState(0)
@@ -329,6 +342,13 @@ function App() {
   const [activityNote, setActivityNote] = useState('')
   const [messages, setMessages] = useState([`What should we explore first in ${indiaDestinations[0].city}?`])
   const [messageDraft, setMessageDraft] = useState('')
+  const [activeNav, setActiveNav] = useState('itinerary')
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => listener.subscription.unsubscribe()
+  }, [])
 
   const currentDay = days[activeDay] ?? days[0]
   const budgetProgress = budget > 0 ? Math.min(100, (selectedDestination.spent / budget) * 100) : 100
@@ -342,6 +362,18 @@ function App() {
         .map((activity) => ({ ...activity, dayIndex, date: day.date })),
     )
   }, [days, query])
+
+  const mapPlaces: MapPlace[] = useMemo(() => {
+    const base = defaultCoords[selectedDestination.id] ?? { lat: 20.5937, lng: 78.9629 }
+    return (currentDay?.activities ?? []).map((activity, idx) => ({
+      id: activity.id,
+      name: activity.title,
+      category: activity.meta,
+      best_time_to_visit: `${activity.time} ${activity.period}`,
+      lat: base.lat + idx * 0.015,
+      lng: base.lng + idx * 0.015,
+    }))
+  }, [currentDay, selectedDestination.id])
 
   function showMessage(message: string) {
     setToast(message)
@@ -357,8 +389,6 @@ function App() {
     setShowProfile(false)
     setActiveNav(navId)
   }
-
-  const [activeNav, setActiveNav] = useState('itinerary')
 
   function changeDay(direction: number) {
     setActiveDay((day) => Math.min(days.length - 1, Math.max(0, day + direction)))
@@ -498,6 +528,12 @@ function App() {
   }
 
   const visibleReservations = showAllBookings ? reservations : reservations.slice(0, 2)
+  const userEmail = session?.user?.email ?? ''
+  const userInitials = userEmail ? userEmail.slice(0, 2).toUpperCase() : 'MK'
+
+  if (!session) {
+    return <AuthPage />
+  }
 
   return (
     <div className={nightTheme ? 'app-shell theme-night' : 'app-shell'}>
@@ -633,14 +669,17 @@ function App() {
                   setShowNotifications(false)
                 }}
               >
-                MK
+                {userInitials}
               </button>
               {showProfile && (
                 <div className="header-popover profile-popover">
-                  <strong>Mina Kim</strong>
+                  <strong>{userEmail || 'Traveler'}</strong>
                   <span>Traveling with {travelerCount - 1} friends</span>
                   <button type="button" onClick={() => setDialog('settings')}>
                     Trip preferences <Settings size={14} />
+                  </button>
+                  <button type="button" onClick={() => supabase.auth.signOut()}>
+                    Log out <LogOut size={14} />
                   </button>
                 </div>
               )}
@@ -794,6 +833,31 @@ function App() {
                 <button className="add-activity" type="button" onClick={() => setDialog('activity')}>
                   <Plus size={16} /> Add a stop to this day
                 </button>
+              </div>
+
+              <div style={{ marginTop: 24 }}>
+                <RouteMap
+                  destination={`${selectedDestination.city}, ${selectedDestination.region}`}
+                  places={mapPlaces}
+                  onAddPlace={(rec: MapPlace) => {
+                    const newActivity: Activity = {
+                      id: `map-${Date.now()}`,
+                      time: '4:00',
+                      period: 'PM',
+                      title: rec.name,
+                      detail: rec.reason || `Recommended stop in ${selectedDestination.city}`,
+                      meta: rec.category || 'Added from RouteMap',
+                      image: selectedDestination.image,
+                      tone: 'sage',
+                    }
+                    setDays((allDays) =>
+                      allDays.map((day, index) =>
+                        index === activeDay ? { ...day, activities: [...day.activities, newActivity] } : day,
+                      ),
+                    )
+                    showMessage(`${rec.name} added to your itinerary.`)
+                  }}
+                />
               </div>
             </section>
 
